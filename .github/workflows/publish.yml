@@ -5,6 +5,7 @@ on:
   workflow_dispatch:
 permissions:
   contents: write
+  id-token: write
 concurrency:
   group: publish-static
   cancel-in-progress: true
@@ -28,3 +29,29 @@ jobs:
           tree=$(git rev-parse HEAD:public)
           commit=$(git commit-tree "$tree" -m "Static previews from $GITHUB_SHA")
           git push --force origin "$commit:refs/heads/platinum-static"
+      - name: Notify Platinum of the new release
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json, os, sys, urllib.request, urllib.parse
+          from urllib.error import HTTPError, URLError
+          endpoint='https://notify.t.vrcp.net/.well-known/platinum-push'
+          class NoRedirect(urllib.request.HTTPRedirectHandler):
+              def redirect_request(self, *args):
+                  return None
+          opener=urllib.request.build_opener(NoRedirect)
+          def call(url,token,body=None):
+              req=urllib.request.Request(url,data=body,headers={'Authorization':'Bearer '+token})
+              return opener.open(req,timeout=15)
+          try:
+              url=os.environ['ACTIONS_ID_TOKEN_REQUEST_URL']+'&'+urllib.parse.urlencode({'audience':endpoint})
+              with call(url,os.environ['ACTIONS_ID_TOKEN_REQUEST_TOKEN']) as response:
+                  token=json.load(response)['value']
+              with call(endpoint,token,b'') as response:
+                  if response.status!=202:
+                      raise ValueError('Unexpected notification response')
+              print('Platinum received the notification. Verify the live revision before sharing.')
+          except (OSError,ValueError,KeyError,HTTPError,URLError) as exc:
+              print('::warning::Release published. Immediate notification failed ('+type(exc).__name__+' '+str(getattr(exc,'code',''))+'). Scheduled import remains available.')
+          PY

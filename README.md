@@ -20,6 +20,6 @@ git remote add origin "https://github.com/$owner/$repo.git"
 git -c 'credential.helper=!gh auth git-credential' push -u origin main
 ```
 
-The Actions job publishes public/ to platinum-static. Allow up to the next 15-minute import plus any queue delay. Compare /platinum-owner.txt on your chosen hostname to the letter r followed by the numeric GitHub repo ID, and /revision.txt to the platinum-static commit. Only share your short URL after you verify both and open the website. A different owner means you must rename that public folder and push again.
+The Actions job publishes public/ to platinum-static. On a push to main, GitHub notifies Platinum immediately after validation and publication. GitHub runner queues and the import still take time. A scheduled check every 15 minutes recovers missed notifications. Compare /platinum-owner.txt on your chosen hostname to the letter r followed by the numeric GitHub repo ID, and /revision.txt to the platinum-static commit. Only share your short URL after you verify both and open the website. A different owner means you must rename that public folder and push again.
 
 Keep the published tree within 100 MiB and 5,000 entries. Revert a commit on main to roll back. Removing the repository or making it private may leave the last version live. Ask Virtual Results for removal when retiring a project.
