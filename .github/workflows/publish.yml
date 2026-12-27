@@ -1,0 +1,30 @@
+name: Publish static real estate previews
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: publish-static
+  cancel-in-progress: true
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check the static site folders
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 check.py
+      - name: Publish only the public files to platinum-static
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          tree=$(git rev-parse HEAD:public)
+          commit=$(git commit-tree "$tree" -m "Static previews from $GITHUB_SHA")
+          git push --force origin "$commit:refs/heads/platinum-static"
