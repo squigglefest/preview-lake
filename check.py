@@ -6,8 +6,8 @@ def check(root):
     if not sites:
         sys.exit('Add at least one site')
     for site in sites:
-        if not re.fullmatch('[a-z0-9]+(-[a-z0-9]+)*', site.name) or len(site.name)>47 or not (site/'index.html').is_file():
-            sys.exit('Use public/site-name/index.html with a slug of up to 47 characters')
+        if site.name in ("www","ipv4") or not re.fullmatch('[a-z]+(-[a-z]+)*', site.name) or len(site.name)>47 or not (site/'index.html').is_file():
+            sys.exit('Use public/site-name/index.html with up to 47 lowercase letters and single hyphens. No digits.')
     paths = list(root.rglob('*'))
     if len(paths)>5000 or sum(p.stat().st_size for p in paths)>100*1024**2:
         sys.exit('Published tree exceeds 5,000 entries or 100 MiB')
